@@ -1,0 +1,36 @@
+{
+  "name": "fate-core-js",
+  "version": "0.1.0",
+  "description": "A zero-dependency, runtime-agnostic TypeScript domain model library for the Fate Core tabletop RPG.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && bun build ./src/index.ts --outdir ./dist --format esm --sourcemap=external && tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "typecheck": "bun run check",
+    "test": "bun test",
+    "test:check": "bun test --check",
+    "examples:check": "bun run build && for f in examples/*.ts; do bun \"$f\" > /dev/null; done",
+    "prepublishOnly": "bun run check && bun test && bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^7.0.2"
+  }
+}
