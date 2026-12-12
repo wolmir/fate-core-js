@@ -29,6 +29,24 @@
     "examples:check": "bun run build && for f in examples/*.ts; do bun \"$f\" > /dev/null; done",
     "prepublishOnly": "bun run check && bun test && bun run build"
   },
+  "author": "Wolmir Nemitz",
+"keywords": [
+  "fate",
+  "fate-core",
+  "ttrpg",
+  "rpg",
+  "tabletop",
+  "typescript"
+],
+"repository": {
+  "type": "git",
+  "url": "https://github.com/wolmir/fate-core-js.git"
+},
+"homepage": "https://github.com/wolmir/fate-core-js#readme",
+"bugs": {
+  "url": "https://github.com/wolmir/fate-core-js/issues"
+},
+
   "devDependencies": {
     "@types/bun": "latest",
     "typescript": "^7.0.2"
