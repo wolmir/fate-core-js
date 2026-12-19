@@ -94,3 +94,24 @@ Based on `fate-core/more-examples-extras.md` ("Weapon and Armor Ratings"):
 ### Step 15: JSDoc & Release Dry-Run
 - [x] Add concise JSDoc comments to key public APIs for IDE hover docs.
 - [x] Run `bun run check && bun test && bun run build && bun run examples:check && bun pm pack --dry-run` to verify the `v0.1.0` tarball.
+
+### Step 16: Game Creation Workflow — `src/play/game-creation.ts`
+Based on `fate-core/game-creation.md` (and Fate Core's six creation pillars: Setting, Scale, Issues, NPCs & Locations, Skills & Stunts, Character Creation):
+- [x] Add `src/play/game-creation.ts` with pure, immutable builders returning `Result<T, GameCreationError>` (no mutations, typed `DomainError` codes):
+  - **Workflow state**: `GameCreationState` (`id`, `name`, `setting?`, `scale?`, `issues`, `npcs`, `locations`, `skillCatalog`, `stunts`, `pcs`).
+  - **Factory**: `createGameSetup({ id, name, skillCatalog? })` defaulting to `DEFAULT_SKILL_CATALOG`.
+  - **Setting**: `setGameSetting(state, { name, premise, tone? })` — captures the world around the protagonists (with optional *proactive / competent / dramatic* framing notes).
+  - **Scale**: `setGameScale(state, { level, startingRefresh?, skillPyramid?, freeStunts?, description? })` — supports `"personal" | "local" | "epic" | "custom"` defaults so character creation can validate against the game's chosen scope.
+  - **Issues**: `addGameIssue(state, { id, kind, aspect, description? })` and `removeGameIssue(state, issueId)` — models setting threats/pressures (`"current" | "impending"`) as `Aspect`s.
+  - **NPCs & Locations**: `addImportantNpc(state, entity)` and `addImportantLocation(state, { id, name, aspect, description? })` — registers key faces and places (guarding against duplicate IDs).
+  - **Skills & Stunts**: `setGameSkillCatalog(state, catalog)` and `addSettingStunt(state, stunt)` — customizes the skill list and setting-level stunts beyond defaults.
+  - **Character Creation**: `addPlayerCharacter(state, entity)` — validates duplicate IDs and optional pyramid/refresh alignment with the configured `GameScale`.
+  - **Readiness & Finalize**:
+    - `getGameCreationStatus(state)` — reports completion across all 6 steps (`setting`, `scale`, `issues`, `npcsAndLocations`, `skillsAndStunts`, `characters`) and lists any missing prerequisites.
+    - `finalizeGameCreation(state)` — validates required steps and converts `GameCreationState` into a runnable `SessionState` via `createSession` (mapping `issues` into `gameAspects`, `pcs` into `pcs`, and `npcs` into `npcs`).
+- [x] Add unit tests in `src/play/game-creation.test.ts` covering happy-path end-to-end setup, duplicate ID guards, missing-step validation on `finalizeGameCreation`, scale defaults/overrides, and handoff into `createSession` / `beginScene`.
+- [x] Re-export new types and functions from `src/index.ts`.
+- [x] Add runnable usage example `examples/07-game-creation.ts` demonstrating the full 6-step workflow (setting up a game, adding issues/NPCs/locations, customizing skills/stunts, adding PCs, checking readiness, and finalizing into a `SessionState`) and list it in `examples/README.md`.
+- [x] Sync `README.md` and `CLAUDE.md` to mention `src/play/game-creation.ts`.
+- [x] Verify with `bun run check && bun test && bun run build && bun run examples:check`.
+

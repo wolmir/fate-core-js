@@ -295,6 +295,37 @@ export {
 } from "./play/session";
 
 export {
+  type GameToneNotes,
+  type GameSetting,
+  type GameScaleLevel,
+  type GameScale,
+  type GameIssueKind,
+  type GameIssue,
+  type GameLocation,
+  type GameCreationState,
+  type GameCreationError,
+  type CreateGameSetupInput,
+  type SetGameSettingInput,
+  type SetGameScaleInput,
+  type AddGameIssueInput,
+  type AddImportantLocationInput,
+  type AddPlayerCharacterOptions,
+  type GameCreationStatus,
+  createGameSetup,
+  setGameSetting,
+  setGameScale,
+  addGameIssue,
+  removeGameIssue,
+  addImportantNpc,
+  addImportantLocation,
+  setGameSkillCatalog,
+  addSettingStunt,
+  addPlayerCharacter,
+  getGameCreationStatus,
+  finalizeGameCreation,
+} from "./play/game-creation";
+
+export {
   STANDARD_PYRAMID,
   DEFAULT_SKILLS,
   DEFAULT_SKILL_CATALOG,

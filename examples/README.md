@@ -11,6 +11,7 @@ bun examples/03-physical-conflict.ts
 bun examples/04-contest-and-challenge.ts
 bun examples/05-bronze-rule-and-advancement.ts
 bun examples/06-recovery-and-multi-scene.ts
+bun examples/07-game-creation.ts
 ```
 
 ## Overview
@@ -21,3 +22,4 @@ bun examples/06-recovery-and-multi-scene.ts
 - **`04-contest-and-challenge.ts`** — Multi-exchange Contests (with tie twists) and multi-goal Challenges using teamwork (`combineSkills`).
 - **`05-bronze-rule-and-advancement.ts`** — Modeling hazards/structures with `createFateEntity` (the Bronze Rule) and advancing a PC across Minor, Significant, and Major milestones.
 - **`06-recovery-and-multi-scene.ts`** — SRD NPC presets, `resolveWithEntity` (stunts + invokes), scene transitions (`endScene`, `startGmScene`, `startSession`), and consequence recovery (`startConsequenceRecovery` → `clearConsequence`).
+- **`07-game-creation.ts`** — Six-step game creation workflow (Setting, Scale, Issues, NPCs & Locations, Skills & Stunts, Character Creation) finalizing into a runnable `SessionState`.

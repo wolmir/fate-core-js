@@ -14,7 +14,7 @@ Default to using Bun instead of Node.js.
 - `src/core/` — `result.ts`, `ladder.ts`, `dice.ts`.
 - `src/entities/` — `aspects.ts`, `fate-points.ts`, `skills.ts`, `stunts.ts`, `stress.ts`, `consequences.ts`, `entity.ts`.
 - `src/resolution/` — `outcomes.ts`, `actions.ts`, `resolve.ts`, `teamwork.ts`, `invokes.ts`.
-- `src/play/` — `scene.ts`, `conflict.ts`, `contest.ts`, `challenge.ts`, `advancement.ts`, `session.ts`.
+- `src/play/` — `scene.ts`, `conflict.ts`, `contest.ts`, `challenge.ts`, `advancement.ts`, `session.ts`, `game-creation.ts`.
 - `src/presets/` — `fate-core.ts` (default 18 skills and standard skill pyramid), `npcs.ts` (SRD Nameless, Supporting, Main NPCs, and Nameless Mob helpers).
 - `src/extras/` — `weapon-armor.ts` (optional Weapon & Armor rating extras).
 - `examples/` — Runnable TypeScript examples (`bun run examples:check`).

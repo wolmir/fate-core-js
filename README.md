@@ -25,7 +25,7 @@ bun add fate-core-js
 - **`src/core/`** — `Result` / `DomainError`, Fate `LadderRank` & `Shifts`, deterministic/injectable `4dF` dice (`roll4dF`, `sumRoll`, `formatDiceRoll`).
 - **`src/entities/`** — `Aspect` & `Boost` (including boost promotion), `FatePointPool` & `GmFatePool`, `SkillRatings` & pyramid/column validation, `Stunt` & Refresh rules, `StressTrack`, `ConsequenceSlot` & hit absorption, and `FateEntity` / `createCharacter`.
 - **`src/resolution/`** — Four outcomes (`classifyOutcome`), `resolveOvercome`, `resolveCreateAdvantage`, `resolveAttack`, `resolveDefend`, `combineSkills` teamwork, and stunt/invoke resolution (`applyInvokes`, `resolveWithEntity`).
-- **`src/play/`** — `Scene` & `Zone` movement, `ConflictState` turn order & concessions, `ContestState` exchanges & twists, `ChallengeState` goals, Minor/Significant/Major milestone advancement, and `SessionState` campaign/scene orchestration (`createSession`, `beginScene`, `finishScene`).
+- **`src/play/`** — `Scene` & `Zone` movement, `ConflictState` turn order & concessions, `ContestState` exchanges & twists, `ChallengeState` goals, Minor/Significant/Major milestone advancement, `GameCreationState` six-step setup (`createGameSetup`, `finalizeGameCreation`), and `SessionState` campaign/scene orchestration (`createSession`, `beginScene`, `finishScene`).
 - **`src/presets/`** — Default 18 Fate Core skills (`DEFAULT_SKILLS`, `DEFAULT_SKILL_CATALOG`), `STANDARD_PYRAMID`, and SRD NPC & mob presets (`createNamelessNpc`, `createSupportingNpc`, `createMainNpc`, `createNamelessMob`, `applyMobHit`, `splitMob`).
 - **`src/extras/`** — Optional SRD Extras mechanics (`applyWeaponAndArmor`, `resolveAttackWithWeaponAndArmor`).
 
