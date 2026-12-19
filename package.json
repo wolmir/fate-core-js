@@ -1,6 +1,6 @@
 {
   "name": "fate-core-js",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A zero-dependency, runtime-agnostic TypeScript domain model library for the Fate Core tabletop RPG.",
   "license": "MIT",
   "type": "module",
@@ -30,23 +30,22 @@
     "prepublishOnly": "bun run check && bun test && bun run build"
   },
   "author": "Wolmir Nemitz",
-"keywords": [
-  "fate",
-  "fate-core",
-  "ttrpg",
-  "rpg",
-  "tabletop",
-  "typescript"
-],
-"repository": {
-  "type": "git",
-  "url": "https://github.com/wolmir/fate-core-js.git"
-},
-"homepage": "https://github.com/wolmir/fate-core-js#readme",
-"bugs": {
-  "url": "https://github.com/wolmir/fate-core-js/issues"
-},
-
+  "keywords": [
+    "fate",
+    "fate-core",
+    "ttrpg",
+    "rpg",
+    "tabletop",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wolmir/fate-core-js.git"
+  },
+  "homepage": "https://github.com/wolmir/fate-core-js#readme",
+  "bugs": {
+    "url": "https://github.com/wolmir/fate-core-js/issues"
+  },
   "devDependencies": {
     "@types/bun": "latest",
     "typescript": "^7.0.2"
