@@ -1,6 +1,6 @@
 {
   "name": "fate-core-js",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "A zero-dependency, runtime-agnostic TypeScript domain model library for the Fate Core tabletop RPG.",
   "license": "MIT",
   "type": "module",
