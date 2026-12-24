@@ -249,8 +249,55 @@ describe("game creation workflow", () => {
 
     const allowed = addPlayerCharacter(game, underScaledPc, {
       validateSkills: false,
+      validateRefresh: false,
     });
     expect(allowed.ok).toBe(true);
     expect(allowed.ok && allowed.value.skillCatalog).toBe(DEFAULT_SKILL_CATALOG);
+  });
+
+  test("validates PC skills against skillCatalog and refresh against configured scale", () => {
+    let game = must(createGameSetup({ id: "g5", name: "Validation Test" }));
+    game = must(setGameScale(game, { level: "local" }));
+
+    const unknownSkillPc = must(
+      createCharacter({
+        id: "pc-unknown-skill",
+        name: "Caster",
+        skills: {
+          ...STANDARD_SKILLS,
+          sorcery: 4,
+          lore: 0,
+        },
+      }),
+    );
+    const badSkillRes = addPlayerCharacter(game, unknownSkillPc);
+    expect(badSkillRes.ok).toBe(false);
+    if (!badSkillRes.ok) {
+      expect(badSkillRes.error.code).toBe("UNKNOWN_SKILL");
+    }
+
+    const badRefreshPc = must(
+      createCharacter({
+        id: "pc-bad-refresh",
+        name: "Rich Hero",
+        skills: STANDARD_SKILLS,
+        baseRefresh: 4,
+      }),
+    );
+    const badRefreshRes = addPlayerCharacter(game, badRefreshPc);
+    expect(badRefreshRes.ok).toBe(false);
+    if (!badRefreshRes.ok) {
+      expect(badRefreshRes.error.code).toBe("INVALID_CHARACTER_REFRESH");
+    }
+
+    const validPc = must(
+      createCharacter({
+        id: "pc-valid",
+        name: "Iris",
+        skills: STANDARD_SKILLS,
+        baseRefresh: 3,
+      }),
+    );
+    expect(addPlayerCharacter(game, validPc).ok).toBe(true);
   });
 });

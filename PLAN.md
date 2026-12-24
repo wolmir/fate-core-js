@@ -123,10 +123,10 @@ Based on `fate-core/game-creation.md` (and Fate Core's six creation pillars: Set
 
 - **P0 (High — Bugs & Publishing Compatibility)**: Steps 17–20 below.
 - **P1 (Medium — SRD Accuracy & Validation)**:
-  - Escrow concession Fate Points in `src/entities/fate-points.ts` until conflict end (per SRD: *"These fate points may be used once this conflict is over"*).
-  - Validate `pc.skills` against `state.skillCatalog` and `pc.fatePoints.refresh` against `state.scale.startingRefresh` / `freeStunts` in `src/play/game-creation.ts`.
-  - Support the SRD 4dF reroll option (`effect: "bonus" | "reroll"`) in `src/resolution/invokes.ts`.
-  - Read `SkillDefinition.stressBonus` from an optional `catalog` in `createCharacter` (`src/entities/entity.ts`) instead of hardcoding `"physique"` / `"will"`.
+  - [x] Escrow concession Fate Points in `src/entities/fate-points.ts` until conflict end (per SRD: *"These fate points may be used once this conflict is over"*).
+  - [x] Validate `pc.skills` against `state.skillCatalog` and `pc.fatePoints.refresh` against `state.scale.startingRefresh` / `freeStunts` in `src/play/game-creation.ts`.
+  - [x] Support the SRD 4dF reroll option (`effect: "bonus" | "reroll"`) in `src/resolution/invokes.ts`.
+  - [x] Read `SkillDefinition.stressBonus` from an optional `catalog` in `createCharacter` (`src/entities/entity.ts`) instead of hardcoding `"physique"` / `"will"`.
 - **P2 (Low — Ergonomics, Docs & CI)**:
   - Add `bunx publint` (or `@arethetypeswrong/cli`) to `.github/workflows/ci.yml` after `bun run build`.
   - Fix stale `PLAN.md` Step 1 (`./src/index.ts` → `./dist/index.js`) and add quick recipes for `resolveWithEntity` and `createGameSetup` to `README.md`.

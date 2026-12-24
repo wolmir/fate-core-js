@@ -15,7 +15,7 @@ import {
   type FatePointError,
   type FatePointPool,
 } from "./fate-points";
-import type { SkillRatings } from "./skills";
+import type { SkillCatalog, SkillRatings } from "./skills";
 import {
   clearStressTrack,
   createStressTrack,
@@ -116,9 +116,25 @@ export interface CreateCharacterInput {
   readonly baseRefresh?: number;
   readonly freeStunts?: number;
   readonly currentFatePoints?: number;
+  readonly catalog?: SkillCatalog;
   readonly physicalSkillId?: string;
   readonly mentalSkillId?: string;
   readonly extras?: readonly FateEntity[];
+}
+
+function findStressSkillId(
+  catalog: SkillCatalog | undefined,
+  trackId: string,
+  fallback: string,
+): string {
+  if (catalog) {
+    for (const def of Object.values(catalog)) {
+      if (def.stressBonus?.trackId === trackId) {
+        return def.id;
+      }
+    }
+  }
+  return fallback;
 }
 
 export function createCharacter(
@@ -128,8 +144,14 @@ export function createCharacter(
   const skills = input.skills ?? {};
   const stunts = input.stunts ?? [];
 
-  const physicalRating = skills[input.physicalSkillId ?? "physique"] ?? 0;
-  const mentalRating = skills[input.mentalSkillId ?? "will"] ?? 0;
+  const physicalSkillId =
+    input.physicalSkillId ??
+    findStressSkillId(input.catalog, "physical", "physique");
+  const mentalSkillId =
+    input.mentalSkillId ?? findStressSkillId(input.catalog, "mental", "will");
+
+  const physicalRating = skills[physicalSkillId] ?? 0;
+  const mentalRating = skills[mentalSkillId] ?? 0;
 
   const physicalTrack = createStressTrack(
     "physical",

@@ -187,4 +187,88 @@ describe("invokes and stunt resolution", () => {
     expect(defended.value.entity.fatePoints?.current).toBe(2);
     expect(defended.value.aspects[0]?.freeInvokes).toBe(0);
   });
+
+  test("applyInvokes and resolveWithEntity support 4dF reroll invokes", () => {
+    const asp1 = createAspect({
+      id: "asp-reroll",
+      name: "Second Chance",
+      kind: "situation",
+      freeInvokes: 1,
+    });
+    const asp2 = createAspect({
+      id: "asp-bonus",
+      name: "Steady Stance",
+      kind: "situation",
+      freeInvokes: 0,
+    });
+    const pcRes = createCharacter({
+      id: "cynere",
+      name: "Cynere",
+      skills: { fight: 3 },
+    });
+    expect(isOk(asp1) && isOk(asp2) && isOk(pcRes)).toBe(true);
+    if (!isOk(asp1) || !isOk(asp2) || !isOk(pcRes)) return;
+
+    const applied = applyInvokes({
+      pool: pcRes.value.fatePoints,
+      aspects: [asp1.value, asp2.value],
+      roll: [-1, -1, -1, -1],
+      invokes: [
+        { kind: "free-invoke", aspectId: "asp-reroll", effect: "reroll", reroll: [1, 1, 0, 0] },
+        { kind: "fate-point", aspectId: "asp-bonus", effect: "bonus" },
+      ],
+    });
+    expect(isOk(applied)).toBe(true);
+    if (!isOk(applied)) return;
+    expect(applied.value.totalBonus).toBe(2);
+    expect(applied.value.roll).toEqual([1, 1, 0, 0]);
+    expect(applied.value.rerollCount).toBe(1);
+    expect(applied.value.pool?.current).toBe(2);
+
+    const rngReroll = applyInvokes({
+      aspects: [asp1.value],
+      roll: [-1, -1, -1, -1],
+      rng: () => 0.9,
+      invokes: [{ kind: "free-invoke", aspectId: "asp-reroll", effect: "reroll" }],
+    });
+    expect(isOk(rngReroll)).toBe(true);
+    if (isOk(rngReroll)) {
+      expect(rngReroll.value.roll).toEqual([1, 1, 1, 1]);
+      expect(rngReroll.value.totalBonus).toBe(0);
+    }
+
+    const dup = applyInvokes({
+      pool: pcRes.value.fatePoints,
+      aspects: [asp2.value],
+      invokes: [
+        { kind: "fate-point", aspectId: "asp-bonus", effect: "reroll", reroll: [1, 0, 0, 0] },
+        { kind: "fate-point", aspectId: "asp-bonus", effect: "bonus" },
+      ],
+    });
+    expect(isErr(dup)).toBe(true);
+    if (isErr(dup)) {
+      expect(dup.error.code).toBe("DUPLICATE_PAID_INVOKE");
+    }
+
+    const resolved = resolveWithEntity(
+      {
+        action: "overcome",
+        entity: pcRes.value,
+        aspects: [asp1.value],
+        skillId: "fight",
+        roll: [-1, -1, 0, 0],
+        invokes: [
+          { kind: "free-invoke", aspectId: "asp-reroll", effect: "reroll", reroll: [1, 1, 0, 0] },
+        ],
+        opposition: { kind: "passive", rank: 4 },
+      },
+      { catalog: DEFAULT_SKILL_CATALOG },
+    );
+    expect(isOk(resolved)).toBe(true);
+    if (isOk(resolved)) {
+      expect(resolved.value.invokeBonus).toBe(0);
+      expect(resolved.value.resolution.actorTotal).toBe(5);
+      expect(resolved.value.resolution.result).toBe("succeed");
+    }
+  });
 });

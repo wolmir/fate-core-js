@@ -154,4 +154,53 @@ describe("entity (Bronze Rule / Fate Fractal)", () => {
       expect(missingTrack.error.code).toBe("STRESS_TRACK_NOT_FOUND");
     }
   });
+
+  test("createCharacter reads SkillDefinition.stressBonus from an optional catalog", () => {
+    const customCatalog = {
+      brawn: {
+        id: "brawn",
+        name: "Brawn",
+        allowedActions: ["overcome", "create-advantage", "defend"] as const,
+        usableUntrained: true,
+        stressBonus: { trackId: "physical" },
+      },
+      focus: {
+        id: "focus",
+        name: "Focus",
+        allowedActions: ["overcome", "create-advantage", "defend"] as const,
+        usableUntrained: true,
+        stressBonus: { trackId: "mental" },
+      },
+    };
+
+    const pcRes = createCharacter({
+      id: "monk",
+      name: "Monk",
+      catalog: customCatalog,
+      skills: { brawn: 5, focus: 3 },
+    });
+    expect(isOk(pcRes)).toBe(true);
+    if (!isOk(pcRes)) return;
+
+    expect(pcRes.value.stressTracks["physical"]?.boxes).toHaveLength(4);
+    expect(pcRes.value.stressTracks["mental"]?.boxes).toHaveLength(4);
+    expect(pcRes.value.consequences.map((c) => c.id)).toEqual([
+      "mild",
+      "moderate",
+      "severe",
+      "mild-physical",
+    ]);
+
+    const overrideRes = createCharacter({
+      id: "monk-override",
+      name: "Monk Override",
+      catalog: customCatalog,
+      physicalSkillId: "physique",
+      skills: { brawn: 5, focus: 3, physique: 0 },
+    });
+    expect(isOk(overrideRes)).toBe(true);
+    if (isOk(overrideRes)) {
+      expect(overrideRes.value.stressTracks["physical"]?.boxes).toHaveLength(2);
+    }
+  });
 });

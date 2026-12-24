@@ -1,4 +1,4 @@
-import type { DiceRoll } from "../core/dice";
+import { roll4dF, type DiceRoll, type Rng } from "../core/dice";
 import type { LadderRank } from "../core/ladder";
 import { err, ok, type DomainError, type Result } from "../core/result";
 import {
@@ -49,9 +49,24 @@ import {
 export const INVOKE_BONUS = 2;
 
 export type InvokeChoice =
-  | { readonly kind: "free-invoke"; readonly aspectId: AspectId }
-  | { readonly kind: "fate-point"; readonly aspectId: AspectId }
-  | { readonly kind: "boost"; readonly boostId: BoostId };
+  | {
+      readonly kind: "free-invoke";
+      readonly aspectId: AspectId;
+      readonly effect?: "bonus" | "reroll";
+      readonly reroll?: DiceRoll;
+    }
+  | {
+      readonly kind: "fate-point";
+      readonly aspectId: AspectId;
+      readonly effect?: "bonus" | "reroll";
+      readonly reroll?: DiceRoll;
+    }
+  | {
+      readonly kind: "boost";
+      readonly boostId: BoostId;
+      readonly effect?: "bonus" | "reroll";
+      readonly reroll?: DiceRoll;
+    };
 
 export type InvokeError =
   | AspectError
@@ -143,6 +158,8 @@ export interface ApplyInvokesInput {
   readonly aspects?: readonly Aspect[];
   readonly entity?: FateEntity;
   readonly invokes: readonly InvokeChoice[];
+  readonly roll?: DiceRoll;
+  readonly rng?: Rng;
 }
 
 export interface ApplyInvokesResult {
@@ -151,15 +168,19 @@ export interface ApplyInvokesResult {
   readonly pool?: FatePointPool;
   readonly entity?: FateEntity;
   readonly events: readonly FatePointEvent[];
+  readonly roll?: DiceRoll;
+  readonly rerollCount?: number;
 }
 
-/** Applies free invokes, Fate Point invokes (enforcing one paid invoke per aspect), and Boosts. */
+/** Applies free invokes, Fate Point invokes (enforcing one paid invoke per aspect), and Boosts, supporting `+2` bonuses or `4dF` rerolls. */
 export function applyInvokes(
   input: ApplyInvokesInput,
 ): Result<ApplyInvokesResult, InvokeError> {
   let nextPool = input.pool;
   const nextAspects = [...(input.aspects ?? [])];
   let nextEntity = input.entity;
+  let nextRoll = input.roll;
+  let rerollCount = 0;
   const events: FatePointEvent[] = [];
   const paidAspectIds = new Set<AspectId>();
   let totalBonus = 0;
@@ -178,7 +199,6 @@ export function applyInvokes(
         const consumed = consumeFreeInvoke(target);
         if (!consumed.ok) return consumed;
         nextAspects[index] = consumed.value;
-        totalBonus += INVOKE_BONUS;
         break;
       }
 
@@ -207,7 +227,6 @@ export function applyInvokes(
         nextPool = spent.value.state;
         events.push(...spent.value.events);
         paidAspectIds.add(invoke.aspectId);
-        totalBonus += INVOKE_BONUS;
         break;
       }
 
@@ -221,9 +240,15 @@ export function applyInvokes(
         const consumed = consumeEntityBoost(nextEntity, invoke.boostId);
         if (!consumed.ok) return consumed;
         nextEntity = consumed.value.entity;
-        totalBonus += INVOKE_BONUS;
         break;
       }
+    }
+
+    if (invoke.effect === "reroll") {
+      nextRoll = invoke.reroll ?? roll4dF(input.rng);
+      rerollCount += 1;
+    } else {
+      totalBonus += INVOKE_BONUS;
     }
   }
 
@@ -233,6 +258,8 @@ export function applyInvokes(
     ...(nextPool !== undefined ? { pool: nextPool } : {}),
     ...(nextEntity !== undefined ? { entity: nextEntity } : {}),
     events,
+    ...(nextRoll !== undefined ? { roll: nextRoll } : {}),
+    ...(rerollCount > 0 ? { rerollCount } : {}),
   });
 }
 
@@ -369,6 +396,7 @@ export function resolveWithEntity(
     aspects: input.aspects ?? [],
     entity: input.entity,
     invokes: input.invokes ?? [],
+    roll: input.roll,
   });
   if (!invokesRes.ok) return invokesRes;
 
@@ -399,7 +427,7 @@ export function resolveWithEntity(
     actorId: input.entity.id,
     skillId: skillRes.value.skillId,
     rating: skillRes.value.rating,
-    roll: input.roll,
+    roll: invokesRes.value.roll ?? input.roll,
     modifiers: totalModifiers,
     opposition: input.opposition,
   };

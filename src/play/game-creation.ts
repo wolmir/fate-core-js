@@ -10,6 +10,7 @@ import {
 } from "../entities/skills";
 import {
   addStunt,
+  computeEffectiveRefresh,
   createStunt,
   DEFAULT_FREE_STUNTS,
   type Stunt,
@@ -97,6 +98,8 @@ export type GameCreationError =
   | DomainError<"DUPLICATE_ENTITY_ID">
   | DomainError<"INVALID_PC_KIND">
   | DomainError<"EMPTY_SKILL_CATALOG">
+  | DomainError<"UNKNOWN_SKILL">
+  | DomainError<"INVALID_CHARACTER_REFRESH">
   | DomainError<"GAME_CREATION_INCOMPLETE">;
 
 export interface CreateGameSetupInput {
@@ -134,8 +137,10 @@ export interface AddImportantLocationInput {
 }
 
 export interface AddPlayerCharacterOptions {
-  /** Validate the PC's skills against the configured `GameScale` pyramid (default `true` when scale is set). */
+  /** Validate the PC's skills against the game's `skillCatalog` and `GameScale` pyramid (default `true` when scale is set). */
   readonly validateSkills?: boolean;
+  /** Validate the PC's Refresh against the configured `GameScale` (default `true` when scale is set). */
+  readonly validateRefresh?: boolean;
 }
 
 /** Completion status across the six Fate Core game-creation steps. */
@@ -403,7 +408,7 @@ export function addSettingStunt(
   return ok({ ...state, stunts: updated.value });
 }
 
-/** Step 6: Adds a player character, optionally validating its skills against the game's `GameScale` pyramid. */
+/** Step 6: Adds a player character, optionally validating its skills, catalog membership, and Refresh against the game's `GameScale`. */
 export function addPlayerCharacter(
   state: GameCreationState,
   pc: FateEntity,
@@ -423,13 +428,46 @@ export function addPlayerCharacter(
     });
   }
 
-  const shouldValidate = options.validateSkills ?? state.scale !== undefined;
-  if (shouldValidate && state.scale) {
-    const pyramidCheck = validateSkillPyramid(
-      pc.skills,
-      state.scale.skillPyramid,
+  const shouldValidateSkills =
+    options.validateSkills ?? state.scale !== undefined;
+  if (shouldValidateSkills) {
+    for (const [skillId, rating] of Object.entries(pc.skills)) {
+      if (rating !== 0 && state.skillCatalog[skillId] === undefined) {
+        return err({
+          code: "UNKNOWN_SKILL",
+          message: `Skill "${skillId}" on "${pc.name}" is not in game "${state.name}"'s skill catalog.`,
+        });
+      }
+    }
+
+    if (state.scale) {
+      const pyramidCheck = validateSkillPyramid(
+        pc.skills,
+        state.scale.skillPyramid,
+      );
+      if (!pyramidCheck.ok) return pyramidCheck;
+    }
+  }
+
+  const shouldValidateRefresh = options.validateRefresh ?? true;
+  if (shouldValidateRefresh && state.scale && pc.fatePoints) {
+    const expectedRefreshRes = computeEffectiveRefresh(
+      state.scale.startingRefresh,
+      pc.stunts.length,
+      state.scale.freeStunts,
     );
-    if (!pyramidCheck.ok) return pyramidCheck;
+    if (!expectedRefreshRes.ok) return expectedRefreshRes;
+
+    if (
+      pc.fatePoints.refresh !== expectedRefreshRes.value ||
+      (pc.fatePoints.baseRefresh !== undefined &&
+        pc.fatePoints.baseRefresh !== state.scale.startingRefresh)
+    ) {
+      return err({
+        code: "INVALID_CHARACTER_REFRESH",
+        message: `Character "${pc.name}" has Refresh ${pc.fatePoints.refresh}, expected ${expectedRefreshRes.value} for scale "${state.scale.level}" (startingRefresh ${state.scale.startingRefresh}, freeStunts ${state.scale.freeStunts}).`,
+      });
+    }
   }
 
   return ok({
