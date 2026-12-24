@@ -141,18 +141,18 @@ Based on `fate-core/game-creation.md` (and Fate Core's six creation pillars: Set
 - [ ] Verify with `bun run check && bun run build && bunx publint`.
 
 ### Step 18 (P0): Fix `gainMajorMilestoneRefresh` Top-Up Behavior (`src/play/advancement.ts`)
-- [ ] Update `gainMajorMilestoneRefresh` so it matches its JSDoc contract: increase `refresh` by `+1` **and** set `current` to `Math.max(pool.current, nextRefresh)` (or confirm whether `current` should stay unchanged and update the JSDoc instead — recommended default: top up `current`).
-- [ ] Add unit tests in `src/play/advancement.test.ts` covering:
+- [x] Update `gainMajorMilestoneRefresh` so it matches its JSDoc contract: increase `refresh` by `+1` **and** set `current` to `Math.max(pool.current, nextRefresh)` (or confirm whether `current` should stay unchanged and update the JSDoc instead — recommended default: top up `current`).
+- [x] Add unit tests in `src/play/advancement.test.ts` covering:
   - PC with `current < nextRefresh` gets topped up to `nextRefresh`.
   - PC with `current >= nextRefresh` keeps their higher `current` Fate Points.
   - PC without a `FatePointPool` still returns `MISSING_FATE_POINT_POOL`.
-- [ ] Verify with `bun test src/play/advancement.test.ts`.
+- [x] Verify with `bun test src/play/advancement.test.ts`.
 
 ### Step 19 (P0): Clear Ephemeral Boosts & Safeguard Stress in `finishScene` (`src/play/session.ts`)
-- [ ] Clear `entity.boosts` (`boosts: []`) on PCs and NPCs inside `finishScene` so transient Boosts expire at the end of the scene per Fate Core SRD.
-- [ ] Clear stress tracks cleanly when a conflict ends during the scene: if callers might call `setActivePlay(session, undefined)` before `finishScene`, either clear stress inside `setActivePlay` when leaving `"conflict"` mode or track `hadConflictInScene` so stress boxes are not left checked across scenes.
-- [ ] Add unit tests in `src/play/session.test.ts` verifying Boosts are cleared on `finishScene` for both PCs and NPCs, and stress tracks are cleared at conflict/scene end.
-- [ ] Verify with `bun test src/play/session.test.ts`.
+- [x] Clear `entity.boosts` (`boosts: []`) on PCs and NPCs inside `finishScene` so transient Boosts expire at the end of the scene per Fate Core SRD.
+- [x] Clear stress tracks cleanly when a conflict ends during the scene: if callers might call `setActivePlay(session, undefined)` before `finishScene`, either clear stress inside `setActivePlay` when leaving `"conflict"` mode or track `hadConflictInScene` so stress boxes are not left checked across scenes.
+- [x] Add unit tests in `src/play/session.test.ts` verifying Boosts are cleared on `finishScene` for both PCs and NPCs, and stress tracks are cleared at conflict/scene end.
+- [x] Verify with `bun test src/play/session.test.ts`.
 
 ### Step 20 (P0): Eliminate `baseRefresh` Footgun in `purchaseStuntOnMilestone` (`src/entities/fate-points.ts`, `src/play/advancement.ts`)
 - [ ] Add optional `readonly baseRefresh?: number` to `FatePointPool` (or default `baseRefresh` to `refresh` inside `createFatePointPool` for backwards compatibility), keeping JSON serialization in `session.ts` compatible with existing snapshots.

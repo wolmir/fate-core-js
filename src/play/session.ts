@@ -104,18 +104,22 @@ export function beginScene(
   });
 }
 
-/** Ends the current scene, paying out pending hostile-invoke Fate Points and clearing conflict concessions. */
+/** Ends the current scene, clearing ephemeral Boosts, paying out pending hostile-invoke Fate Points, and clearing conflict stress. */
 export function finishScene(session: SessionState): SessionTransition {
   const events: FatePointEvent[] = [];
 
   let nextPcs: readonly FateEntity[] = session.pcs.map((pc) => {
-    if (!pc.fatePoints) return pc;
+    if (!pc.fatePoints) {
+      return pc.boosts.length === 0 ? pc : { ...pc, boosts: [] };
+    }
     const ended = endScene(pc.fatePoints);
     events.push(...ended.events);
-    return { ...pc, fatePoints: ended.state };
+    return { ...pc, fatePoints: ended.state, boosts: [] };
   });
 
-  let nextNpcs = session.npcs;
+  let nextNpcs: readonly FateEntity[] = session.npcs.map((npc) =>
+    npc.boosts.length === 0 ? npc : { ...npc, boosts: [] },
+  );
   if (session.activePlay?.kind === "conflict") {
     nextPcs = endConflict(nextPcs);
     nextNpcs = endConflict(nextNpcs);
@@ -215,11 +219,16 @@ export function setActivePlay(
   session: SessionState,
   activePlay?: ActivePlayMode,
 ): SessionState {
+  const leavingConflict =
+    session.activePlay?.kind === "conflict" && activePlay?.kind !== "conflict";
+  const pcs = leavingConflict ? endConflict(session.pcs) : session.pcs;
+  const npcs = leavingConflict ? endConflict(session.npcs) : session.npcs;
+
   if (activePlay === undefined) {
     const { activePlay: _removed, ...rest } = session;
-    return rest;
+    return { ...rest, pcs, npcs };
   }
-  return { ...session, activePlay };
+  return { ...session, pcs, npcs, activePlay };
 }
 
 /** Serializes a `SessionState` to JSON. */

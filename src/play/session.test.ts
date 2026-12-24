@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { isErr, isOk } from "../core/result";
-import { createCharacter } from "../entities/entity";
+import { createBoost } from "../entities/aspects";
+import { addEntityBoost, createCharacter } from "../entities/entity";
 import {
   concedeGmConflict,
   recordHostileInvoke,
   spendFatePoint,
 } from "../entities/fate-points";
+import { markStressBox } from "../entities/stress";
 import { createSupportingNpc } from "../presets/npcs";
 import { createConflict } from "./conflict";
 import { createScene } from "./scene";
@@ -164,5 +166,108 @@ describe("session orchestrator", () => {
 
     expect(isErr(deserializeSession("{bad json"))).toBe(true);
     expect(isErr(deserializeSession(JSON.stringify({ id: 123 })))).toBe(true);
+  });
+
+  test("finishScene clears boosts on PCs and NPCs and clears stress whether ending conflict directly or via setActivePlay", () => {
+    const pcRes = createCharacter({
+      id: "cynere",
+      name: "Cynere",
+      skills: { fight: 4, physique: 2 },
+    });
+    const npcRes = createSupportingNpc({
+      id: "vane",
+      name: "Captain Vane",
+      skills: { fight: 4, physique: 3, notice: 2, athletics: 1 },
+    });
+    const sceneRes = createScene({ id: "alley", name: "Back Alley" });
+    const pcBoost = createBoost({ id: "b-pc", name: "High Ground" });
+    const npcBoost = createBoost({ id: "b-npc", name: "Cornered" });
+
+    if (!isOk(pcRes) || !isOk(npcRes) || !isOk(sceneRes)) {
+      throw new Error("Setup failed");
+    }
+
+    const pcTrack = pcRes.value.stressTracks.physical;
+    const npcTrack = npcRes.value.stressTracks.physical;
+    if (!pcTrack || !npcTrack) throw new Error("Missing physical track");
+
+    const pcMarked = markStressBox(pcTrack, 1);
+    const npcMarked = markStressBox(npcTrack, 2);
+    if (!isOk(pcMarked) || !isOk(npcMarked)) throw new Error("Stress mark failed");
+
+    const stressedPc = addEntityBoost(
+      {
+        ...pcRes.value,
+        stressTracks: { ...pcRes.value.stressTracks, physical: pcMarked.value },
+      },
+      pcBoost,
+    );
+    const stressedNpc = addEntityBoost(
+      {
+        ...npcRes.value,
+        stressTracks: { ...npcRes.value.stressTracks, physical: npcMarked.value },
+      },
+      npcBoost,
+    );
+
+    const sessionRes = createSession({
+      id: "s-boost-stress",
+      name: "Boost & Stress Test",
+      pcs: [stressedPc],
+      npcs: [stressedNpc],
+    });
+    if (!isOk(sessionRes)) throw new Error("Session setup failed");
+
+    const conflictRes = createConflict({
+      id: "alley-brawl",
+      type: "physical",
+      participants: [stressedPc, stressedNpc],
+    });
+    if (!isOk(conflictRes)) throw new Error("Conflict setup failed");
+
+    // Path A: clear activePlay before finishScene -> stress clears immediately
+    const began = beginScene(sessionRes.value, sceneRes.value);
+    if (!isOk(began)) throw new Error("Begin scene failed");
+
+    let sessionA = setActivePlay(began.value.state, {
+      kind: "conflict",
+      state: conflictRes.value,
+    });
+    sessionA = setActivePlay(sessionA, undefined);
+
+    expect(
+      getSessionEntity(sessionA, "cynere")?.stressTracks.physical?.boxes.every(
+        (b) => !b.checked,
+      ),
+    ).toBe(true);
+    expect(
+      getSessionEntity(sessionA, "vane")?.stressTracks.physical?.boxes.every(
+        (b) => !b.checked,
+      ),
+    ).toBe(true);
+
+    const finishedA = finishScene(sessionA).state;
+    expect(getSessionEntity(finishedA, "cynere")?.boosts).toEqual([]);
+    expect(getSessionEntity(finishedA, "vane")?.boosts).toEqual([]);
+
+    // Path B: call finishScene directly while conflict is active -> fallback clears both stress and boosts
+    const sessionB = setActivePlay(began.value.state, {
+      kind: "conflict",
+      state: conflictRes.value,
+    });
+    const finishedB = finishScene(sessionB).state;
+
+    expect(getSessionEntity(finishedB, "cynere")?.boosts).toEqual([]);
+    expect(getSessionEntity(finishedB, "vane")?.boosts).toEqual([]);
+    expect(
+      getSessionEntity(finishedB, "cynere")?.stressTracks.physical?.boxes.every(
+        (b) => !b.checked,
+      ),
+    ).toBe(true);
+    expect(
+      getSessionEntity(finishedB, "vane")?.stressTracks.physical?.boxes.every(
+        (b) => !b.checked,
+      ),
+    ).toBe(true);
   });
 });

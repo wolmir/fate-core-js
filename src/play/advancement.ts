@@ -200,11 +200,16 @@ export function gainMajorMilestoneRefresh(
     });
   }
 
-  const updated = setRefresh(entity.fatePoints, entity.fatePoints.refresh + 1);
+  const nextRefresh = entity.fatePoints.refresh + 1;
+  const updated = setRefresh(entity.fatePoints, nextRefresh);
   if (!updated.ok) return updated;
 
+  const current = Math.max(entity.fatePoints.current, nextRefresh);
   return ok({
     ...entity,
-    fatePoints: updated.value.state,
+    fatePoints: {
+      ...updated.value.state,
+      current,
+    },
   });
 }

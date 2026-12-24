@@ -183,6 +183,50 @@ describe("advancement (milestones)", () => {
     expect(isOk(gainedRefresh)).toBe(true);
     if (isOk(gainedRefresh)) {
       expect(gainedRefresh.value.fatePoints?.refresh).toBe(4);
+      expect(gainedRefresh.value.fatePoints?.current).toBe(4);
+    }
+  });
+
+  test("gainMajorMilestoneRefresh tops up current when below next refresh, preserves higher current, and errors without pool", () => {
+    const lowCurrentRes = createCharacter({
+      id: "low-fp",
+      name: "Low FP",
+      baseRefresh: 3,
+      currentFatePoints: 1,
+    });
+    const highCurrentRes = createCharacter({
+      id: "high-fp",
+      name: "High FP",
+      baseRefresh: 3,
+      currentFatePoints: 5,
+    });
+    const npcRes = createCharacter({
+      id: "npc-no-pool",
+      name: "No Pool NPC",
+      kind: "npc",
+    });
+    if (!isOk(lowCurrentRes) || !isOk(highCurrentRes) || !isOk(npcRes)) {
+      throw new Error("Setup failed");
+    }
+
+    const toppedUp = gainMajorMilestoneRefresh(lowCurrentRes.value);
+    expect(isOk(toppedUp)).toBe(true);
+    if (isOk(toppedUp)) {
+      expect(toppedUp.value.fatePoints?.refresh).toBe(4);
+      expect(toppedUp.value.fatePoints?.current).toBe(4);
+    }
+
+    const preserved = gainMajorMilestoneRefresh(highCurrentRes.value);
+    expect(isOk(preserved)).toBe(true);
+    if (isOk(preserved)) {
+      expect(preserved.value.fatePoints?.refresh).toBe(4);
+      expect(preserved.value.fatePoints?.current).toBe(5);
+    }
+
+    const missingPool = gainMajorMilestoneRefresh(npcRes.value);
+    expect(isErr(missingPool)).toBe(true);
+    if (isErr(missingPool)) {
+      expect(missingPool.error.code).toBe("MISSING_FATE_POINT_POOL");
     }
   });
 });
