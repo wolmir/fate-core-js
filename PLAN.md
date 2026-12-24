@@ -115,3 +115,50 @@ Based on `fate-core/game-creation.md` (and Fate Core's six creation pillars: Set
 - [x] Sync `README.md` and `CLAUDE.md` to mention `src/play/game-creation.ts`.
 - [x] Verify with `bun run check && bun test && bun run build && bun run examples:check`.
 
+---
+
+## Planned — Review Fixes & Improvements
+
+### Priority Order
+
+- **P0 (High — Bugs & Publishing Compatibility)**: Steps 17–20 below.
+- **P1 (Medium — SRD Accuracy & Validation)**:
+  - Escrow concession Fate Points in `src/entities/fate-points.ts` until conflict end (per SRD: *"These fate points may be used once this conflict is over"*).
+  - Validate `pc.skills` against `state.skillCatalog` and `pc.fatePoints.refresh` against `state.scale.startingRefresh` / `freeStunts` in `src/play/game-creation.ts`.
+  - Support the SRD 4dF reroll option (`effect: "bonus" | "reroll"`) in `src/resolution/invokes.ts`.
+  - Read `SkillDefinition.stressBonus` from an optional `catalog` in `createCharacter` (`src/entities/entity.ts`) instead of hardcoding `"physique"` / `"will"`.
+- **P2 (Low — Ergonomics, Docs & CI)**:
+  - Add `bunx publint` (or `@arethetypeswrong/cli`) to `.github/workflows/ci.yml` after `bun run build`.
+  - Fix stale `PLAN.md` Step 1 (`./src/index.ts` → `./dist/index.js`) and add quick recipes for `resolveWithEntity` and `createGameSetup` to `README.md`.
+  - Consider optional subpath exports (`fate-core-js/presets`, `fate-core-js/extras`, `fate-core-js/play`) alongside the root barrel.
+
+---
+
+### Step 17 (P0): Fix `NodeNext`/`Node16` Compatibility in `dist/*.d.ts`
+- [ ] Update relative imports/exports across `src/` (or configure declaration rewrite during build) so emitted `dist/index.d.ts` and nested `.d.ts` files use explicit `.js` specifiers instead of extensionless paths (avoiding `TS2835`/`TS2307` for consumers using strict Node ESM TypeScript).
+- [ ] Ensure `tsconfig.build.json` produces clean declarations without breaking `bun run check` or `bun test`.
+- [ ] Add a `publint` / `NodeNext` consumer check command (and optionally wire it into `.github/workflows/ci.yml`).
+- [ ] Verify with `bun run check && bun run build && bunx publint`.
+
+### Step 18 (P0): Fix `gainMajorMilestoneRefresh` Top-Up Behavior (`src/play/advancement.ts`)
+- [ ] Update `gainMajorMilestoneRefresh` so it matches its JSDoc contract: increase `refresh` by `+1` **and** set `current` to `Math.max(pool.current, nextRefresh)` (or confirm whether `current` should stay unchanged and update the JSDoc instead — recommended default: top up `current`).
+- [ ] Add unit tests in `src/play/advancement.test.ts` covering:
+  - PC with `current < nextRefresh` gets topped up to `nextRefresh`.
+  - PC with `current >= nextRefresh` keeps their higher `current` Fate Points.
+  - PC without a `FatePointPool` still returns `MISSING_FATE_POINT_POOL`.
+- [ ] Verify with `bun test src/play/advancement.test.ts`.
+
+### Step 19 (P0): Clear Ephemeral Boosts & Safeguard Stress in `finishScene` (`src/play/session.ts`)
+- [ ] Clear `entity.boosts` (`boosts: []`) on PCs and NPCs inside `finishScene` so transient Boosts expire at the end of the scene per Fate Core SRD.
+- [ ] Clear stress tracks cleanly when a conflict ends during the scene: if callers might call `setActivePlay(session, undefined)` before `finishScene`, either clear stress inside `setActivePlay` when leaving `"conflict"` mode or track `hadConflictInScene` so stress boxes are not left checked across scenes.
+- [ ] Add unit tests in `src/play/session.test.ts` verifying Boosts are cleared on `finishScene` for both PCs and NPCs, and stress tracks are cleared at conflict/scene end.
+- [ ] Verify with `bun test src/play/session.test.ts`.
+
+### Step 20 (P0): Eliminate `baseRefresh` Footgun in `purchaseStuntOnMilestone` (`src/entities/fate-points.ts`, `src/play/advancement.ts`)
+- [ ] Add optional `readonly baseRefresh?: number` to `FatePointPool` (or default `baseRefresh` to `refresh` inside `createFatePointPool` for backwards compatibility), keeping JSON serialization in `session.ts` compatible with existing snapshots.
+- [ ] Update `gainMajorMilestoneRefresh` to increment both `baseRefresh` and effective `refresh` when `baseRefresh` is present.
+- [ ] Update `purchaseStuntOnMilestone` to make `baseRefresh` optional (falling back to `entity.fatePoints.baseRefresh ?? entity.fatePoints.refresh` when omitted) so repeated milestone stunt purchases do not double-deduct Refresh.
+- [ ] Re-check `deserializeSession` and `createCharacter` so `baseRefresh` is preserved cleanly.
+- [ ] Add unit tests in `src/play/advancement.test.ts` for purchasing a 4th and 5th stunt sequentially without passing `baseRefresh` manually, verifying Refresh drops `3 → 2 → 1` and stops at `MIN_REFRESH` (`1`).
+- [ ] Verify with `bun run check && bun test && bun run build && bun run examples:check`.
+

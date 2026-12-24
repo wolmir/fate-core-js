@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { err, isErr, isOk, mapResult, ok, type DomainError } from "./result";
+import { err, isErr, isOk, map, mapResult, ok, type DomainError } from "./result";
 
 describe("result", () => {
   test("ok and err constructors with type guards", () => {
@@ -28,6 +28,21 @@ describe("result", () => {
 
     const failure = err({ code: "ERR", message: "nope" });
     const mappedErr = mapResult(failure, (n: number) => n * 2);
+    expect(mappedErr).toEqual(failure);
+  });
+
+  test("map transforms ok values and preserves errors", () => {
+    const mappedOk = map(
+      (n: number) => n * 2,
+      ok(3)
+    );
+    expect(mappedOk).toEqual(ok(6));
+
+    const failure = err({ code: "ERR", message: "nope" });
+    const mappedErr = map(
+      (n: number) => n * 2,
+      failure
+    );
     expect(mappedErr).toEqual(failure);
   });
 });
