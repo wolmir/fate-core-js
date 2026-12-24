@@ -7,11 +7,13 @@ export const MIN_REFRESH = 1;
 
 export type SpendReason = "invoke" | "stunt" | "declare-detail";
 
-/** Character Fate Point pool with Refresh and end-of-scene hostile-invoke escrow. */
+/** Character Fate Point pool with Refresh and end-of-scene/end-of-conflict escrow. */
 export interface FatePointPool {
   readonly current: number;
   readonly refresh: number;
+  readonly baseRefresh?: number;
   readonly pendingEndOfScene: number;
+  readonly pendingEndOfConflict?: number;
 }
 
 /** GM Fate Point pool (1 per PC at scene start plus carried-over concession points). */
@@ -31,7 +33,8 @@ export type FatePointEvent =
   | { readonly type: "CompelAccepted"; readonly current: number }
   | { readonly type: "CompelRefused"; readonly remaining: number }
   | { readonly type: "HostileInvokeRecorded"; readonly count: number; readonly pendingEndOfScene: number }
-  | { readonly type: "ConflictConceded"; readonly awarded: number; readonly current: number }
+  | { readonly type: "ConflictConceded"; readonly awarded: number; readonly current: number; readonly pendingEndOfConflict: number }
+  | { readonly type: "ConflictEnded"; readonly awardedFromConcession: number; readonly current: number }
   | { readonly type: "SceneEnded"; readonly awardedFromHostileInvokes: number; readonly current: number }
   | { readonly type: "SessionStarted"; readonly current: number; readonly refresh: number }
   | { readonly type: "ScenarioStarted"; readonly current: number; readonly refresh: number }
@@ -48,8 +51,10 @@ export interface Transition<T> {
 
 export interface CreateFatePointPoolInput {
   readonly refresh?: number;
+  readonly baseRefresh?: number;
   readonly current?: number;
   readonly pendingEndOfScene?: number;
+  readonly pendingEndOfConflict?: number;
 }
 
 export function createFatePointPool(
@@ -60,6 +65,14 @@ export function createFatePointPool(
     return err({
       code: "REFRESH_BELOW_MINIMUM",
       message: `Refresh must be an integer >= ${MIN_REFRESH}.`,
+    });
+  }
+
+  const baseRefresh = input.baseRefresh ?? refresh;
+  if (!Number.isInteger(baseRefresh) || baseRefresh < MIN_REFRESH) {
+    return err({
+      code: "REFRESH_BELOW_MINIMUM",
+      message: `Base refresh must be an integer >= ${MIN_REFRESH}.`,
     });
   }
 
@@ -79,7 +92,21 @@ export function createFatePointPool(
     });
   }
 
-  return ok({ current, refresh, pendingEndOfScene });
+  const pendingEndOfConflict = input.pendingEndOfConflict ?? 0;
+  if (!Number.isInteger(pendingEndOfConflict) || pendingEndOfConflict < 0) {
+    return err({
+      code: "NEGATIVE_FATE_POINTS",
+      message: "Pending end-of-conflict fate points must be a non-negative integer.",
+    });
+  }
+
+  return ok({
+    current,
+    refresh,
+    baseRefresh,
+    pendingEndOfScene,
+    pendingEndOfConflict,
+  });
 }
 
 export function spendFatePoint(
@@ -155,19 +182,57 @@ export function concedeConflict(
   }
 
   const awarded = 1 + consequencesTakenInConflict;
-  const current = pool.current + awarded;
+  const pendingEndOfConflict = (pool.pendingEndOfConflict ?? 0) + awarded;
   return ok({
-    state: { ...pool, current },
-    events: [{ type: "ConflictConceded", awarded, current }],
+    state: { ...pool, pendingEndOfConflict },
+    events: [
+      {
+        type: "ConflictConceded",
+        awarded,
+        current: pool.current,
+        pendingEndOfConflict,
+      },
+    ],
   });
+}
+
+export function endConflictFatePoints(
+  pool: FatePointPool,
+): Transition<FatePointPool> {
+  const awardedFromConcession = pool.pendingEndOfConflict ?? 0;
+  const current = pool.current + awardedFromConcession;
+  return {
+    state: { ...pool, current, pendingEndOfConflict: 0 },
+    events: [{ type: "ConflictEnded", awardedFromConcession, current }],
+  };
 }
 
 export function endScene(pool: FatePointPool): Transition<FatePointPool> {
   const awardedFromHostileInvokes = pool.pendingEndOfScene;
-  const current = pool.current + awardedFromHostileInvokes;
+  const awardedFromConcession = pool.pendingEndOfConflict ?? 0;
+  const current =
+    pool.current + awardedFromHostileInvokes + awardedFromConcession;
   return {
-    state: { ...pool, current, pendingEndOfScene: 0 },
-    events: [{ type: "SceneEnded", awardedFromHostileInvokes, current }],
+    state: {
+      ...pool,
+      current,
+      pendingEndOfScene: 0,
+      ...(pool.pendingEndOfConflict !== undefined
+        ? { pendingEndOfConflict: 0 }
+        : {}),
+    },
+    events: [
+      ...(awardedFromConcession > 0
+        ? [
+            {
+              type: "ConflictEnded" as const,
+              awardedFromConcession,
+              current: pool.current + awardedFromConcession,
+            },
+          ]
+        : []),
+      { type: "SceneEnded", awardedFromHostileInvokes, current },
+    ],
   };
 }
 

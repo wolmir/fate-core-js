@@ -4,6 +4,7 @@ import { clearEntityStress, type FateEntity } from "../entities/entity";
 import {
   concedeConflict,
   concedeGmConflict,
+  endConflictFatePoints,
   type FatePointError,
   type FatePointPool,
   type GmFatePool,
@@ -204,9 +205,16 @@ export function markTakenOut(
   });
 }
 
-/** Clears all participants' stress tracks at the end of a Conflict. */
+/** Clears all participants' stress tracks and pays out escrowed concession Fate Points at the end of a Conflict. */
 export function endConflict(
   participants: readonly FateEntity[],
 ): readonly FateEntity[] {
-  return participants.map(clearEntityStress);
+  return participants.map((entity) => {
+    const cleared = clearEntityStress(entity);
+    if (!cleared.fatePoints) return cleared;
+    return {
+      ...cleared,
+      fatePoints: endConflictFatePoints(cleared.fatePoints).state,
+    };
+  });
 }

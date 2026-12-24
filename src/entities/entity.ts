@@ -150,8 +150,9 @@ export function createCharacter(
 
   let fatePoints: FatePointPool | undefined;
   if (kind === "pc") {
+    const baseRefresh = input.baseRefresh ?? DEFAULT_REFRESH;
     const refreshResult = computeEffectiveRefresh(
-      input.baseRefresh ?? DEFAULT_REFRESH,
+      baseRefresh,
       stunts.length,
       input.freeStunts ?? DEFAULT_FREE_STUNTS,
     );
@@ -159,6 +160,7 @@ export function createCharacter(
 
     const poolResult = createFatePointPool({
       refresh: refreshResult.value,
+      baseRefresh,
       ...(input.currentFatePoints !== undefined
         ? { current: input.currentFatePoints }
         : {}),

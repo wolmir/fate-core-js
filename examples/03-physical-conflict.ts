@@ -155,19 +155,21 @@ if (isOk(attack) && attack.value.result === "hit") {
   }
 }
 
-// Rather than risk being Taken Out, Landon concedes and gains Fate Points
+// Rather than risk being Taken Out, Landon concedes and earns escrowed Fate Points
 if (landon.fatePoints) {
   const conceded = concedePcInConflict(conflict, landon.id, landon.fatePoints, 1);
   if (isOk(conceded)) {
     conflict = conceded.value.conflict;
     const updatedPool: FatePointPool = conceded.value.fatePoints;
     landon = { ...landon, fatePoints: updatedPool };
-    console.log(`Landon conceded! Fate Points now: ${landon.fatePoints?.current}`);
+    console.log(
+      `Landon conceded! Fate Points: ${landon.fatePoints?.current} (pending at conflict end: ${landon.fatePoints?.pendingEndOfConflict})`,
+    );
   }
 }
 
-// End conflict: stress boxes clear, consequences remain
+// End conflict: stress boxes clear, escrowed concession Fate Points pay out, consequences remain
 const [afterLandon, afterSentinel] = endConflict([landon, sentinel]);
 console.log(
-  `Conflict ended. Landon physical stress checked: ${afterLandon?.stressTracks.physical?.boxes.filter((b) => b.checked).length}, Sentinel: ${afterSentinel?.stressTracks.physical?.boxes.filter((b) => b.checked).length}`,
+  `Conflict ended. Landon Fate Points: ${afterLandon?.fatePoints?.current}, physical stress checked: ${afterLandon?.stressTracks.physical?.boxes.filter((b) => b.checked).length}, Sentinel: ${afterSentinel?.stressTracks.physical?.boxes.filter((b) => b.checked).length}`,
 );

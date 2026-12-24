@@ -229,4 +229,39 @@ describe("advancement (milestones)", () => {
       expect(missingPool.error.code).toBe("MISSING_FATE_POINT_POOL");
     }
   });
+
+  test("purchaseStuntOnMilestone uses stored baseRefresh for sequential purchases and stops at MIN_REFRESH", () => {
+    const pcRes = createCharacter({
+      id: "stunt-buyer",
+      name: "Stunt Buyer",
+      stunts: [stunt("s1"), stunt("s2"), stunt("s3")],
+      baseRefresh: 3,
+    });
+    if (!isOk(pcRes)) throw new Error("Setup failed");
+
+    const bought4 = purchaseStuntOnMilestone(pcRes.value, stunt("s4"));
+    expect(isOk(bought4)).toBe(true);
+    if (!isOk(bought4)) return;
+    expect(bought4.value.fatePoints?.baseRefresh).toBe(3);
+    expect(bought4.value.fatePoints?.refresh).toBe(2);
+
+    const bought5 = purchaseStuntOnMilestone(bought4.value, stunt("s5"));
+    expect(isOk(bought5)).toBe(true);
+    if (!isOk(bought5)) return;
+    expect(bought5.value.fatePoints?.baseRefresh).toBe(3);
+    expect(bought5.value.fatePoints?.refresh).toBe(1);
+
+    const blocked6 = purchaseStuntOnMilestone(bought5.value, stunt("s6"));
+    expect(isErr(blocked6)).toBe(true);
+    if (isErr(blocked6)) {
+      expect(blocked6.error.code).toBe("REFRESH_BELOW_MINIMUM");
+    }
+
+    const refreshed = gainMajorMilestoneRefresh(bought5.value);
+    expect(isOk(refreshed)).toBe(true);
+    if (isOk(refreshed)) {
+      expect(refreshed.value.fatePoints?.baseRefresh).toBe(4);
+      expect(refreshed.value.fatePoints?.refresh).toBe(2);
+    }
+  });
 });

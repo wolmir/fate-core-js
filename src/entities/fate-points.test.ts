@@ -6,6 +6,7 @@ import {
   concedeGmConflict,
   createFatePointPool,
   createGmFatePool,
+  endConflictFatePoints,
   endScene,
   recordGmCarryOver,
   recordHostileInvoke,
@@ -26,7 +27,9 @@ describe("fate-points (PC pool)", () => {
       expect(pool.value).toEqual({
         current: 3,
         refresh: 3,
+        baseRefresh: 3,
         pendingEndOfScene: 0,
+        pendingEndOfConflict: 0,
       });
     }
 
@@ -83,15 +86,27 @@ describe("fate-points (PC pool)", () => {
     ]);
   });
 
-  test("concedeConflict awards 1 + consequences taken", () => {
+  test("concedeConflict escrows 1 + consequences taken until conflict or scene end", () => {
     const created = createFatePointPool({ refresh: 3, current: 0 });
     if (!isOk(created)) throw new Error("Expected ok");
 
     const conceded = concedeConflict(created.value, 2);
     expect(isOk(conceded)).toBe(true);
-    if (isOk(conceded)) {
-      expect(conceded.value.state.current).toBe(3);
-    }
+    if (!isOk(conceded)) throw new Error("Expected ok");
+    expect(conceded.value.state.current).toBe(0);
+    expect(conceded.value.state.pendingEndOfConflict).toBe(3);
+
+    const paidOnConflictEnd = endConflictFatePoints(conceded.value.state);
+    expect(paidOnConflictEnd.state.current).toBe(3);
+    expect(paidOnConflictEnd.state.pendingEndOfConflict).toBe(0);
+    expect(paidOnConflictEnd.events).toEqual([
+      { type: "ConflictEnded", awardedFromConcession: 3, current: 3 },
+    ]);
+
+    // Safety net: endScene also pays out escrowed concession points if conflict ended with scene
+    const paidOnSceneEnd = endScene(conceded.value.state);
+    expect(paidOnSceneEnd.state.current).toBe(3);
+    expect(paidOnSceneEnd.state.pendingEndOfConflict).toBe(0);
   });
 
   test("startSession keeps surplus above refresh; startScenario resets to refresh", () => {

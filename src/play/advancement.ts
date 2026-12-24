@@ -116,7 +116,7 @@ export function swapStunt(
 export function purchaseStuntOnMilestone(
   entity: FateEntity,
   newStunt: Stunt,
-  baseRefresh: number,
+  baseRefresh?: number,
   freeStunts = 3,
 ): Result<FateEntity, AdvancementError> {
   if (!entity.fatePoints) {
@@ -126,11 +126,17 @@ export function purchaseStuntOnMilestone(
     });
   }
 
-  const added = addStunt(entity.stunts, newStunt, { baseRefresh, freeStunts });
+  const effectiveBaseRefresh =
+    baseRefresh ?? entity.fatePoints.baseRefresh ?? entity.fatePoints.refresh;
+
+  const added = addStunt(entity.stunts, newStunt, {
+    baseRefresh: effectiveBaseRefresh,
+    freeStunts,
+  });
   if (!added.ok) return added;
 
   const newRefresh = computeEffectiveRefresh(
-    baseRefresh,
+    effectiveBaseRefresh,
     added.value.length,
     freeStunts,
   );
@@ -142,7 +148,10 @@ export function purchaseStuntOnMilestone(
   return ok({
     ...entity,
     stunts: added.value,
-    fatePoints: updatedPool.value.state,
+    fatePoints: {
+      ...updatedPool.value.state,
+      baseRefresh: effectiveBaseRefresh,
+    },
   });
 }
 
@@ -205,11 +214,17 @@ export function gainMajorMilestoneRefresh(
   if (!updated.ok) return updated;
 
   const current = Math.max(entity.fatePoints.current, nextRefresh);
+  const nextBaseRefresh =
+    entity.fatePoints.baseRefresh !== undefined
+      ? entity.fatePoints.baseRefresh + 1
+      : undefined;
+
   return ok({
     ...entity,
     fatePoints: {
       ...updated.value.state,
       current,
+      ...(nextBaseRefresh !== undefined ? { baseRefresh: nextBaseRefresh } : {}),
     },
   });
 }

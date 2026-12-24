@@ -93,7 +93,8 @@ describe("conflict", () => {
     );
     expect(isOk(pcConceded)).toBe(true);
     if (isOk(pcConceded)) {
-      expect(pcConceded.value.fatePoints.current).toBe(3);
+      expect(pcConceded.value.fatePoints.current).toBe(1);
+      expect(pcConceded.value.fatePoints.pendingEndOfConflict).toBe(2);
       expect(pcConceded.value.conflict.activeParticipantIds).toEqual([]);
     }
 
@@ -103,7 +104,12 @@ describe("conflict", () => {
       expect(takenOut.value.takenOutIds).toEqual(["npc"]);
     }
 
-    const cleared = endConflict([pc.value, npc.value]);
+    const pcWithEscrow = isOk(pcConceded)
+      ? { ...pc.value, fatePoints: pcConceded.value.fatePoints }
+      : pc.value;
+    const cleared = endConflict([pcWithEscrow, npc.value]);
     expect(cleared).toHaveLength(2);
+    expect(cleared[0]?.fatePoints?.current).toBe(3);
+    expect(cleared[0]?.fatePoints?.pendingEndOfConflict).toBe(0);
   });
 });

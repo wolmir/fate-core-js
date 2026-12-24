@@ -65,6 +65,7 @@ export {
   refuseCompel,
   recordHostileInvoke,
   concedeConflict,
+  endConflictFatePoints,
   endScene,
   startSession,
   startScenario,

@@ -155,10 +155,10 @@ Based on `fate-core/game-creation.md` (and Fate Core's six creation pillars: Set
 - [x] Verify with `bun test src/play/session.test.ts`.
 
 ### Step 20 (P0): Eliminate `baseRefresh` Footgun in `purchaseStuntOnMilestone` (`src/entities/fate-points.ts`, `src/play/advancement.ts`)
-- [ ] Add optional `readonly baseRefresh?: number` to `FatePointPool` (or default `baseRefresh` to `refresh` inside `createFatePointPool` for backwards compatibility), keeping JSON serialization in `session.ts` compatible with existing snapshots.
-- [ ] Update `gainMajorMilestoneRefresh` to increment both `baseRefresh` and effective `refresh` when `baseRefresh` is present.
-- [ ] Update `purchaseStuntOnMilestone` to make `baseRefresh` optional (falling back to `entity.fatePoints.baseRefresh ?? entity.fatePoints.refresh` when omitted) so repeated milestone stunt purchases do not double-deduct Refresh.
-- [ ] Re-check `deserializeSession` and `createCharacter` so `baseRefresh` is preserved cleanly.
-- [ ] Add unit tests in `src/play/advancement.test.ts` for purchasing a 4th and 5th stunt sequentially without passing `baseRefresh` manually, verifying Refresh drops `3 → 2 → 1` and stops at `MIN_REFRESH` (`1`).
-- [ ] Verify with `bun run check && bun test && bun run build && bun run examples:check`.
+- [x] Add optional `readonly baseRefresh?: number` to `FatePointPool` (or default `baseRefresh` to `refresh` inside `createFatePointPool` for backwards compatibility), keeping JSON serialization in `session.ts` compatible with existing snapshots.
+- [x] Update `gainMajorMilestoneRefresh` to increment both `baseRefresh` and effective `refresh` when `baseRefresh` is present.
+- [x] Update `purchaseStuntOnMilestone` to make `baseRefresh` optional (falling back to `entity.fatePoints.baseRefresh ?? entity.fatePoints.refresh` when omitted) so repeated milestone stunt purchases do not double-deduct Refresh.
+- [x] Re-check `deserializeSession` and `createCharacter` so `baseRefresh` is preserved cleanly.
+- [x] Add unit tests in `src/play/advancement.test.ts` for purchasing a 4th and 5th stunt sequentially without passing `baseRefresh` manually, verifying Refresh drops `3 → 2 → 1` and stops at `MIN_REFRESH` (`1`).
+- [x] Verify with `bun run check && bun test && bun run build && bun run examples:check`.
 
